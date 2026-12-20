@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blanket Run — Coordinated Winter Dispatch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f4ef; --paper: #ffffff; --tint: #efece4; --ink: #18201c;
+      --muted: #5c6660; --line: #ded9ce; --pine: #1b4332; --pine-hover: #143326;
+      --pine-soft: #e6efe9; --rust: #b84a27; --rust-soft: #fbece7;
+      --slate: #3b5266; --slate-soft: #e8eff5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 1.25rem; }
+
+    .topbar { background: var(--paper); border-bottom: 1px solid var(--line); padding: 1.4rem 0; }
+    .topbar-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; }
+    .eyebrow { font-size: 0.76rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pine); }
+    h1 { font-family: "Fraunces", Georgia, serif; font-size: clamp(1.85rem, 3.4vw, 2.4rem); line-height: 1.1; margin-top: 0.2rem; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 0.35rem; max-width: 58ch; }
+    .cta-row { display: flex; gap: 0.55rem; flex-wrap: wrap; }
+
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.85rem; margin: 1.4rem 0; }
+    @media (max-width: 820px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 0.95rem 1.1rem; }
+    .metric-label { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+    .metric-val { font-family: "Fraunces", Georgia, serif; font-size: 1.85rem; font-weight: 700; line-height: 1.15; }
+    .metric-val.open { color: var(--rust); }
+    .metric-val.claimed { color: var(--pine); }
+    .metric-val.done { color: var(--slate); }
+
+    .composer { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem 1.4rem; margin-bottom: 1.5rem; display: none; }
+    .composer.open { display: block; }
+    .grid-form { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.7rem; align-items: end; }
+    .span-2 { grid-column: span 2; }
+    @media (max-width: 860px) { .grid-form { grid-template-columns: 1fr 1fr; } .span-2 { grid-column: span 2; } }
+    @media (max-width: 540px) { .grid-form, .span-2 { grid-template-columns: 1fr; grid-column: span 1; } }
+    label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--muted); margin-bottom: 0.25rem; }
+    input, select { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 0.65rem 0.8rem; font-size: 0.9rem; color: var(--ink); font-family: inherit; }
+
+    button { font-family: inherit; font-weight: 600; font-size: 0.88rem; border-radius: 9px; padding: 0.65rem 1rem; cursor: pointer; border: 1px solid transparent; }
+    .btn-pine { background: var(--pine); color: #fff; }
+    .btn-pine:hover { background: var(--pine-hover); }
+    .btn-ghost { background: var(--paper); color: var(--ink); border-color: var(--line); }
+    .btn-ghost:hover { background: var(--tint); }
+    .btn-claim { background: var(--rust-soft); color: var(--rust); border-color: #ebc2b4; flex: 1; }
+    .btn-claim:hover { background: var(--rust); color: #fff; }
+    .btn-deliver { background: var(--pine-soft); color: var(--pine); border-color: #b7d2c3; flex: 1; }
+    .btn-deliver:hover { background: var(--pine); color: #fff; }
+
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+    .filters { display: flex; flex-wrap: wrap; gap: 0.38rem; }
+    .chip { background: var(--paper); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0.38rem 0.85rem; font-size: 0.82rem; font-weight: 600; }
+    .chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .toolbar-right { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 1rem; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 1.2rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; }
+    .card.urgent { border-left: 4px solid var(--rust); }
+    .top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem; }
+    .card h3 { font-size: 1.03rem; font-weight: 700; }
+    .badges { display: flex; gap: 0.35rem; flex-shrink: 0; }
+    .tag { font-size: 0.69rem; font-weight: 700; text-transform: uppercase; padding: 0.22rem 0.55rem; border-radius: 999px; }
+    .tag-OPEN { background: var(--rust-soft); color: var(--rust); }
+    .tag-CLAIMED { background: var(--pine-soft); color: var(--pine); }
+    .tag-DELIVERED { background: var(--slate-soft); color: var(--slate); }
+    .tag-URGENT { background: var(--ink); color: #fff; }
+
+    .qty { font-size: 1.3rem; font-weight: 700; margin: 0.55rem 0 0.45rem; }
+    .qty span { font-size: 0.86rem; font-weight: 500; color: var(--muted); }
+    .meta { font-size: 0.84rem; color: var(--muted); display: grid; gap: 0.18rem; }
+    .meta strong { color: var(--ink); }
+    .actions { display: flex; gap: 0.45rem; }
+    details.trail { margin-top: 0.55rem; font-size: 0.78rem; color: var(--muted); }
+    details.trail summary { cursor: pointer; font-weight: 600; }
+    details.trail ul { margin-top: 0.35rem; padding-left: 1.1rem; }
+
+    dialog { margin: auto; border: 1px solid var(--line); border-radius: 14px; padding: 1.4rem; max-width: 440px; width: calc(100% - 2rem); background: var(--paper); color: var(--ink); }
+    dialog::backdrop { background: rgba(24, 32, 28, 0.45); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+
+    .toast { position: fixed; bottom: 1.2rem; right: 1.2rem; background: var(--ink); color: #fff; padding: 0.75rem 1rem; border-radius: 10px; font-size: 0.86rem; opacity: 0; transition: all 0.2s; pointer-events: none; z-index: 50; }
+    .toast.show { opacity: 1; }
+    footer { margin: 2.8rem 0 2.2rem; padding-top: 1.1rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.8rem; font-size: 0.82rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="wrap topbar-inner">
+      <div>
+        <div class="eyebrow">Winter Hacks 2026 · Serverless Civic Dispatch</div>
+        <h1>Blanket Run</h1>
+        <p class="subtitle">Atomic pickup locking, shelter urgency routing, and audit trails backed by AWS Lambda Function URLs &amp; DynamoDB.</p>
+      </div>
+      <div class="cta-row">
+        <button class="btn-ghost" onclick="openArch()">AWS Architecture</button>
+        <button class="btn-pine" onclick="toggleComposer(true)">+ Offer Blankets</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <section class="metrics">
+      <div class="metric"><div class="metric-label">Total Blankets</div><div class="metric-val" id="mTotal">0</div></div>
+      <div class="metric"><div class="metric-label">Needs Rider</div><div class="metric-val open" id="mOpen">0</div></div>
+      <div class="metric"><div class="metric-label">In Transit</div><div class="metric-val claimed" id="mClaimed">0</div></div>
+      <div class="metric"><div class="metric-label">Delivered</div><div class="metric-val done" id="mDelivered">0</div></div>
+    </section>
+
+    <section class="composer open" id="composer">
+      <form class="grid-form" id="createForm">
+        <div class="span-2"><label for="location">Pickup Landmark</label><input id="location" placeholder="e.g. Gandhipuram Bus Stand, Coimbatore" required /></div>
+        <div class="span-2"><label for="shelterTarget">Target Shelter</label><input id="shelterTarget" placeholder="e.g. Ukkadam Night Shelter" /></div>
+        <div><label for="blankets">Blankets</label><input id="blankets" type="number" min="1" value="25" required /></div>
+        <div><label for="urgency">Urgency</label><select id="urgency"><option value="STANDARD">Standard</option><option value="CRITICAL">Critical</option></select></div>
+        <div class="span-2"><label for="donorName">Donor / Group</label><input id="donorName" placeholder="e.g. PSG Tech NSS" required /></div>
+        <div class="span-2"><label for="pickupWindow">Pickup Window</label><input id="pickupWindow" value="Tonight, within 2 hrs" /></div>
+        <div class="span-2"><button type="submit" class="btn-pine" style="width:100%">Publish Run</button></div>
+      </form>
+    </section>
+
+    <section class="toolbar">
+      <div class="filters">
+        <button class="chip active" onclick="setFilter('ALL', this)">All</button>
+        <button class="chip" onclick="setFilter('CRITICAL', this)">Critical First</button>
+        <button class="chip" onclick="setFilter('OPEN', this)">Needs Rider</button>
+        <button class="chip" onclick="setFilter('CLAIMED', this)">In Transit</button>
+        <button class="chip" onclick="setFilter('DELIVERED', this)">Delivered</button>
+      </div>
+      <div class="toolbar-right">
+        <input id="search" placeholder="Search hub, shelter, donor..." oninput="render()" style="width:220px" />
+        <button class="btn-ghost" onclick="exportCsv()">Export CSV</button>
+      </div>
+    </section>
+
+    <section class="cards" id="cards"></section>
+  </main>
+
+  <dialog id="claimModal">
+    <form method="dialog" id="claimForm">
+      <h3 style="font-family:'Fraunces',serif;font-size:1.3rem">Lock Pickup Run</h3>
+      <p id="claimSummary" style="color:var(--muted);font-size:0.86rem;margin:0.3rem 0 0.85rem"></p>
+      <label for="volunteerInput">Volunteer / Rider Name</label>
+      <input id="volunteerInput" placeholder="e.g. Harish — Kovai Riders" required />
+      <label for="noteInput" style="margin-top:0.65rem">Vehicle / Drop Note (optional)</label>
+      <input id="noteInput" placeholder="e.g. Two-wheeler, arriving in 20 mins" />
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn-pine">Confirm Lock</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="archModal">
+    <h3 style="font-family:'Fraunces',serif;font-size:1.3rem">How Blanket Run Works on AWS</h3>
+    <ul style="margin:0.75rem 0 1rem 1.15rem;font-size:0.88rem;color:var(--muted);display:grid;gap:0.45rem">
+      <li><strong>Single-Artifact Lambda Function URL:</strong> Serves the UI on <code>GET /</code> and JSON API on <code>/api</code>.</li>
+      <li><strong>DynamoDB Conditional Writes:</strong> <code>PATCH /api</code> uses <code>ConditionExpression</code> so two volunteers cannot double-claim a run (returns <code>409 Conflict</code>).</li>
+      <li><strong>Append-Only Audit Trail:</strong> Every state transition appends to <code>history</code> via <code>list_append</code>.</li>
+      <li><strong>IAM Role:</strong> Scoped execution role in <code>ap-south-1</code>.</li>
+    </ul>
+    <div class="modal-actions"><button class="btn-pine" onclick="document.getElementById('archModal').close()">Close</button></div>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+
+  <footer class="wrap">
+    <span>DynamoDB table: <code>blanketrun</code> · Atomic lock enabled</span>
+    <button class="btn-ghost" style="padding:0.35rem 0.75rem;font-size:0.8rem" id="seedBtn" onclick="seedDemo()">Load Sample Runs</button>
+  </footer>
+
+  <script>
+    const API_URL = "/api";
+    let runs = [], filter = "ALL", pendingRunId = null;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.classList.add("show");
+      clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+    function toggleComposer(open) { document.getElementById("composer").classList.toggle("open", open); }
+    function openArch() { document.getElementById("archModal").showModal(); }
+    function setFilter(next, btn) {
+      filter = next;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active"); render();
+    }
+
+    async function loadRuns() {
+      const res = await fetch(API_URL);
+      const data = await res.json();
+      runs = (data.items || []).sort((a, b) => {
+        if (a.urgency === "CRITICAL" && b.urgency !== "CRITICAL") return -1;
+        if (b.urgency === "CRITICAL" && a.urgency !== "CRITICAL") return 1;
+        return (b.createdAt || "").localeCompare(a.createdAt || "");
+      });
+      updateMetrics(); render();
+    }
+
+    function updateMetrics() {
+      document.getElementById("mTotal").textContent = runs.reduce((s, r) => s + (Number(r.blankets) || 0), 0);
+      document.getElementById("mOpen").textContent = runs.filter(r => r.status === "OPEN").length;
+      document.getElementById("mClaimed").textContent = runs.filter(r => r.status === "CLAIMED").length;
+      document.getElementById("mDelivered").textContent = runs.filter(r => r.status === "DELIVERED").length;
+    }
+
+    function render() {
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const visible = runs.filter(r => {
+        const sMatch = filter === "ALL" || (filter === "CRITICAL" ? r.urgency === "CRITICAL" : r.status === filter);
+        const tMatch = !q || `${r.location} ${r.shelterTarget || ""} ${r.donorName} ${r.claimedBy || ""}`.toLowerCase().includes(q);
+        return sMatch && tMatch;
+      });
+      const labels = { OPEN: "Needs Rider", CLAIMED: "In Transit", DELIVERED: "Delivered" };
+      const container = document.getElementById("cards");
+      if (!visible.length) {
+        container.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted)">No matching runs.</div>`;
+        return;
+      }
+      container.innerHTML = visible.map(r => `
+        <article class="card ${r.urgency === "CRITICAL" && r.status !== "DELIVERED" ? "urgent" : ""}">
+          <div>
+            <div class="top-row">
+              <h3>${esc(r.location)}</h3>
+              <div class="badges">
+                ${r.urgency === "CRITICAL" ? `<span class="tag tag-URGENT">Critical</span>` : ""}
+                <span class="tag tag-${r.status}">${labels[r.status] || r.status}</span>
+              </div>
+            </div>
+            <div class="qty">${Number(r.blankets) || 0} <span>blankets</span></div>
+            <div class="meta">
+              <div>Shelter: <strong>${esc(r.shelterTarget || "Nearest Night Shelter")}</strong></div>
+              <div>Donor: <strong>${esc(r.donorName || "Community")}</strong> · ${esc(r.pickupWindow || "Tonight")}</div>
+              ${r.claimedBy ? `<div>Rider: <strong>${esc(r.claimedBy)}</strong></div>` : ""}
+            </div>
+            ${Array.isArray(r.history) && r.history.length ? `
+              <details class="trail">
+                <summary>Audit trail (${r.history.length})</summary>
+                <ul>${r.history.map(h => `<li>${esc(h.action)} by ${esc(h.by)}${h.note ? ` — ${esc(h.note)}` : ""}</li>`).join("")}</ul>
+              </details>` : ""}
+          </div>
+          <div class="actions">
+            ${r.status === "OPEN" ? `<button class="btn-claim" onclick="openClaim('${esc(r.runId)}','${esc(r.location)}',${Number(r.blankets) || 0})">Claim Pickup</button>` : ""}
+            ${r.status === "CLAIMED" ? `
+              <button class="btn-deliver" onclick="patchRun('${esc(r.runId)}','DELIVERED','${esc(r.claimedBy || "Volunteer")}','Shelter drop-off confirmed')">Mark Delivered</button>
+              <button class="btn-ghost" onclick="patchRun('${esc(r.runId)}','OPEN',null,'Released by rider')">Release</button>` : ""}
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function openClaim(runId, loc, count) {
+      pendingRunId = runId;
+      document.getElementById("claimSummary").textContent = `${count} blankets at ${loc}`;
+      document.getElementById("volunteerInput").value = "";
+      document.getElementById("noteInput").value = "";
+      document.getElementById("claimModal").showModal();
+    }
+    function closeModal() { pendingRunId = null; document.getElementById("claimModal").close(); }
+
+    document.getElementById("claimForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const rider = document.getElementById("volunteerInput").value.trim();
+      const note = document.getElementById("noteInput").value.trim();
+      await patchRun(pendingRunId, "CLAIMED", rider, note || "Claimed via dispatch board");
+      closeModal();
+    });
+
+    async function patchRun(runId, status, claimedBy, note) {
+      const res = await fetch(API_URL, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ runId, status, claimedBy, note }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.error || "Update conflict detected");
+      } else {
+        toast(`Status updated to ${status}`);
+      }
+      loadRuns();
+    }
+
+    document.getElementById("createForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          location: document.getElementById("location").value.trim(),
+          shelterTarget: document.getElementById("shelterTarget").value.trim() || "Nearest Night Shelter",
+          blankets: Number(document.getElementById("blankets").value),
+          urgency: document.getElementById("urgency").value,
+          donorName: document.getElementById("donorName").value.trim(),
+          pickupWindow: document.getElementById("pickupWindow").value.trim(),
+        }),
+      });
+      e.target.reset();
+      document.getElementById("blankets").value = 25;
+      document.getElementById("pickupWindow").value = "Tonight, within 2 hrs";
+      toast("Batch published to DynamoDB");
+      loadRuns();
+    });
+
+    function exportCsv() {
+      const cols = ["runId","location","shelterTarget","urgency","blankets","status","donorName","claimedBy"];
+      const rows = [cols.join(","), ...runs.map(r => cols.map(c => `"${String(r[c] ?? "").replace(/"/g,'""')}"`).join(","))];
+      const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "blanket-run-dispatch.csv"; a.click();
+    }
+
+    async function seedDemo() {
+      const btn = document.getElementById("seedBtn"); btn.disabled = true;
+      const samples = [
+        { location: "Gandhipuram Central Bus Stand, Coimbatore", shelterTarget: "Town Hall Night Shelter", urgency: "CRITICAL", blankets: 45, donorName: "Kovai Winter Relief Club" },
+        { location: "Coimbatore Junction Railway Station", shelterTarget: "RS Puram Transit Care", urgency: "STANDARD", blankets: 30, donorName: "CIT Student Council" },
+        { location: "Erode Junction Relief Point", shelterTarget: "Erode Municipal Shelter", urgency: "CRITICAL", blankets: 35, donorName: "Erode Youth Collective" }
+      ];
+      for (const s of samples) {
+        await fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(s) });
+      }
+      btn.disabled = false; toast("Sample runs added"); loadRuns();
+    }
+
+    function esc(v) { return String(v).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+    loadRuns();
+  </script>
+</body>
+</html>
